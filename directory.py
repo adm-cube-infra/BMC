@@ -36,7 +36,6 @@ def cube_bmc(app, group, secret, outpost_id):
             or not target
             or not mapping
             or target.provider_id != provider.pk
-            or provider.client_networks != ip + "/32"
             or list(provider.property_mappings.values_list("pk", flat=True))
             != [mapping.pk]
             or not outpost.providers.filter(pk=provider.pk).exists()
@@ -59,8 +58,18 @@ def cube_bmc(app, group, secret, outpost_id):
         return {"ok": True}
 
     if provider:
-        if provider.shared_secret != secret:
-            raise ValueError("Module key changed")
+        if provider.client_networks != ip + "/32" or provider.shared_secret != secret:
+            if app["phase"] not in ("maintenance","disabled","ready"):
+                raise ValueError("Enter maintenance before changing RADIUS")
+            if RadiusProvider.objects.filter(outpost=outpost,client_networks=ip+"/32").exclude(pk=provider.pk).exists():
+                raise ValueError("Duplicate RADIUS client")
+            provider.shared_secret=secret
+            provider.client_networks=ip+"/32"
+            provider.save(update_fields=["shared_secret","client_networks"])
+            outpost.save()
+        if target.name != "BMC · " + ip:
+            target.name = "BMC · " + ip
+            target.save(update_fields=["name"])
         return {"ok": True}
 
     if RadiusProvider.objects.filter(
