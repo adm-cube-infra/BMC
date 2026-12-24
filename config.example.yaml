@@ -1,0 +1,11 @@
+# 设备要填写的地址、端口。存在 NAT 时填写路由器的可达地址。
+server: 192.0.2.10
+port: 1812
+# 管理节点实际监听地址及端口。可与设备侧不同。
+listen: 192.0.2.10
+listen_port: 1812
+# 与 SSO 相同版本。使用 Portal 的管理节点 HTTPS 入口与内部 CA。
+image: ghcr.io/goauthentik/radius:2026.11.1@sha256:dd6f595d0034a391be948a30181e3fe918cd8b64e464f5d1eff0bb063893177a
+authentik: https://192.0.2.10
+ca_file: /root/lab/ca.crt
+network: ldap_default

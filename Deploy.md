@@ -1,0 +1,49 @@
+# Cube BMC 部署
+
+## 管理节点准备
+
+先在同一台管理机完成 [SSO](https://github.com/adm-cube-infra/SSO/blob/main/Deploy.md) 与 [Portal](https://github.com/adm-cube-infra/Portal/blob/main/Deploy.md) 部署，包括目录桥接与内部 HTTPS。使用包含 BMC 支持的 Portal。无需先接入计算节点。以下操作在管理机以 root 执行。
+
+设备通过管理网向 RADIUS 发送 PAP 请求。仅在可信隔离网络或加密隧道内使用，限制 UDP 来源为登记的设备，禁止公网开放。经过路由器时只转发目的地址和端口，保留每台设备的源 IP。若全部请求显示成同一来源，先修正网络再接入。保留设备本地应急账号并验证可用。
+
+```bash
+set -eu
+umask 077
+cd /root/lab/src
+git clone https://github.com/adm-cube-infra/BMC.git
+cd BMC
+cp config.example.yaml config.yaml
+editor config.yaml
+python3 install.py --check
+docker inspect auth-server-1 --format '{{.State.Status}}'
+docker network inspect ldap_default >/dev/null
+ss -lun 'sport = :1812'
+python3 install.py
+docker inspect cube-bmc-radius --format '{{.State.Status}}'
+```
+
+| 字段 | 填写方式 |
+| --- | --- |
+| server、port | 设备能到达的 IPv4 与 UDP 端口，门户显示这两个值 |
+| listen、listen_port | 管理机本地 IPv4 和空闲 UDP 端口，默认 1812。存在端口转发时填转发目标 |
+| authentik、ca_file | 管理机内部 HTTPS 地址和验证该地址的 CA 文件，证书需覆盖所填地址 |
+| network、image | 使用能访问该入口的 Docker 网络和匹配 SSO 版本的 RADIUS 镜像。自定义网络或端口时同步修改检查命令 |
+
+`--check` 只检查配置格式。首次安装会准备 authentik Outpost 和已停止的容器，此时 created 或 exited 均正常。安装器管理 /etc/cube-bmc 下的凭据，不要直接运行 bootstrap.py 或发布密钥。升级时保留 config.yaml 和门户模块密钥，在维护窗口更新仓库并重新运行安装器。
+
+## 逐台接入
+
+1. 超级管理员在「应用管理」打开「BMC 接入」，填写设备 IPv4，按需填写名称，生成 RADIUS 配置。等待同步完成。首台会启动监听，待确认时拒绝登录。
+2. 使用本地管理员在设备开启 RADIUS，按门户显示填写服务器、端口、共享密钥，选择 PAP。核对管理员角色值 4、无权限值 0，按设备设置允许管理员使用 KVM 和虚拟介质。保存后回门户确认启用。每台设备单独生成密钥。
+3. 给测试用户或角色分配该设备管理员权限，等待已生效。用新会话验证登录、KVM 和虚拟介质。另用未授权用户验证拒绝。撤权后重新登录应失败。已有会话须在设备端退出。
+4. 移除前先验证本地账号，关闭设备上的 RADIUS 配置，再从门户移除。移除最后一台后容器停止。重新登记必须使用新密钥并重新授权。
+
+## 故障核对
+
+```bash
+docker inspect cube-bmc-radius --format '{{.State.Status}}'
+docker logs --tail 40 cube-bmc-radius
+journalctl -u cube-policy -n 40 --no-pager
+```
+
+首台无法启动时检查 UDP 端口占用、网络、CA 和容器状态。设备超时先检查来源 IP 与共享密钥。明确拒绝时检查设备是否已确认、用户状态、角色和同步进度。不要把未脱敏的日志或配置附在公开问题中。
