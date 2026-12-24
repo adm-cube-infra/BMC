@@ -1,6 +1,12 @@
 # Cube BMC 部署
 
+## 设备实例标识
+
+在门户添加 BMC 时可指定未使用的完整 UUID，留空由门户生成。将接入结果中的 instance 与设备资产记录一起保存。此标识由门户维护，无需填进固件。RADIUS 仍按设备来源 IP、共享密钥和对应授权组鉴权。轮换密钥保留原 UUID。移除后重新接入须使用新 UUID，并将新密钥填入设备，重新核对管理员授权。
+
 ## 管理节点准备
+
+支持 Debian 13 的 amd64 和 arm64 管理机。由 Docker 按本机架构选择 RADIUS 镜像。用 `docker inspect cube-bmc-radius --format '{{.Image}}' | xargs docker image inspect --format '{{.Architecture}}'` 核对实际架构。模拟客户端用于检查认证和角色回包，KVM 和虚拟介质仍需实体设备验收。
 
 先在同一台管理机完成 [SSO](https://github.com/adm-cube-infra/SSO/blob/main/Deploy.md) 与 [Portal](https://github.com/adm-cube-infra/Portal/blob/main/Deploy.md) 部署，包括目录桥接与内部 HTTPS。使用包含 BMC 支持的 Portal。无需先接入计算节点。以下操作在管理机以 root 执行。
 
