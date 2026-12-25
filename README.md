@@ -19,6 +19,6 @@
 
 ## 验收边界
 
-空白安装可通过 `docker inspect cube-bmc-radius --format '{{.State.Status}}'` 核对容器状态。没有登记设备时，容器可以处于 `created` 或停止状态，UDP 1812 不应由该模块监听。
+空白安装可通过 `docker inspect "$(docker compose -p cube-bmc-radius ps -aq radius)" --format '{{.State.Status}}'` 核对容器状态。没有登记设备时，容器可以处于 `created` 或停止状态，UDP 1812 不应由该模块监听。
 
 接入第一台设备后，按设备核对来源地址与共享密钥。分别验证授权成员可登录、未授权成员被拒绝，以及撤权后新登录被拒绝。KVM 和虚拟介质需在设备上单独验证。移除最后一台后，再次检查监听状态。

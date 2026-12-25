@@ -6,7 +6,7 @@
 
 ## 管理节点准备
 
-支持 Debian 13 的 amd64 和 arm64 管理机。由 Docker 按本机架构选择 RADIUS 镜像。用 `docker inspect cube-bmc-radius --format '{{.Image}}' | xargs docker image inspect --format '{{.Architecture}}'` 核对实际架构。模拟客户端用于检查认证和角色回包，KVM 和虚拟介质仍需实体设备验收。
+支持 Debian 13 的 amd64 和 arm64 管理机。由 Docker 按本机架构选择 RADIUS 镜像。用 `docker inspect "$(docker compose -p cube-bmc-radius ps -aq radius)" --format '{{.Image}}' | xargs docker image inspect --format '{{.Architecture}}'` 核对实际架构。模拟客户端用于检查认证和角色回包，KVM 和虚拟介质仍需实体设备验收。
 
 先在同一台管理机完成 [SSO](https://github.com/adm-cube-infra/SSO/blob/main/Deploy.md) 与 [Portal](https://github.com/adm-cube-infra/Portal/blob/main/Deploy.md) 部署，包括目录桥接与内部 HTTPS。使用包含 BMC 支持的 Portal。无需先接入计算节点。以下操作在管理机以 root 执行。
 
@@ -21,11 +21,11 @@ cd BMC
 cp config.example.yaml config.yaml
 editor config.yaml
 python3 install.py --check
-docker inspect auth-server-1 --format '{{.State.Status}}'
+docker inspect "$(docker compose -p auth ps -q server)" --format '{{.State.Status}}'
 docker network inspect ldap_default >/dev/null
 ss -lun 'sport = :1812'
 python3 install.py
-docker inspect cube-bmc-radius --format '{{.State.Status}}'
+docker inspect "$(docker compose -p cube-bmc-radius ps -aq radius)" --format '{{.State.Status}}'
 ```
 
 | 字段 | 填写方式 |
@@ -47,8 +47,8 @@ docker inspect cube-bmc-radius --format '{{.State.Status}}'
 ## 故障核对
 
 ```bash
-docker inspect cube-bmc-radius --format '{{.State.Status}}'
-docker logs --tail 40 cube-bmc-radius
+docker inspect "$(docker compose -p cube-bmc-radius ps -aq radius)" --format '{{.State.Status}}'
+docker logs --tail 40 "$(docker compose -p cube-bmc-radius ps -aq radius)"
 journalctl -u cube-policy -n 40 --no-pager
 ```
 
@@ -68,3 +68,16 @@ journalctl -u cube-policy -n 40 --no-pager
 | 管理机换 IP，设备直连 | 核对监听地址、防火墙及设备填写的服务器地址。设备来源不变时保留原来源规则 |
 | 管理机换 IP，路由器 WAN 地址不变 | 将 UDP 1812 或实际配置的端口转发至新地址。核对源地址是否被转换 |
 | BMC 网口地址或 NAT 后的来源发生变化 | 重新核对实际来源，旧 /32 不会跟随 DNS。当前按新来源重新登记，更新设备密钥并重新授权，先保留本地应急登录 |
+
+## 管理节点容器命名
+
+多台 BMC 共用 `cube-bmc-<Outpost UUID>-radius`。UUID 来自 authentik 的 Cube BMC Outpost，与单台设备的 UUID 分开保存。增删设备时容器名保持不变。Compose 项目仍为 `cube-bmc-radius`。
+
+用项目和服务名定位容器，包含停止的实例。
+
+```bash
+docker compose -p auth ps -a
+docker compose -p ldap ps -a
+# 已安装 BMC 时执行
+docker compose -p cube-bmc-radius ps -a
+```

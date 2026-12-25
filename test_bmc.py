@@ -15,9 +15,17 @@ class Config(unittest.TestCase):
     def test_translation(self):
         self.cfg.update(server="198.51.100.80", port=1812, listen_port=11812)
         install.validate(self.cfg)
-        service = install.compose(self.cfg)["services"]["radius"]
+        service = install.compose(self.cfg, "b237280b-2ce8-4ed2-871c-df28c52241d5")["services"]["radius"]
+        self.assertEqual(service["container_name"], "cube-bmc-b237280b-2ce8-4ed2-871c-df28c52241d5-radius")
         self.assertEqual(service["ports"], ["192.0.2.10:11812:1812/udp"])
         self.assertNotIn("AUTHENTIK_TOKEN", service["environment"])
+
+    def test_outpost_identity(self):
+        uid = "b237280b-2ce8-4ed2-871c-df28c52241d5"
+        with patch.object(runtime.Path, "read_text", return_value='{"outpost":"' + uid + '"}'):
+            self.assertEqual(runtime.container(), install.compose(self.cfg, uid)["services"]["radius"]["container_name"])
+        with self.assertRaises(ValueError):
+            install.compose(self.cfg, "not-an-outpost")
 
     def test_invalid(self):
         for key, v in [
@@ -37,6 +45,9 @@ class Config(unittest.TestCase):
 
 
 class Service(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(runtime, "container", return_value="test-radius"))
+
     def run_states(self, states, wanted):
         calls = []
 

@@ -1,6 +1,7 @@
 """Install the optional local BMC integration. No per-device input or credentials."""
 
 import argparse
+from uuid import UUID
 import json
 import os
 import re
@@ -67,12 +68,14 @@ def write(path, value, mode=0o600):
     os.replace(f.name, path)
 
 
-def compose(cfg):
+def compose(cfg, outpost):
+    uid = str(UUID(outpost))
     return {
         "services": {
             "radius": {
                 "image": cfg["image"],
-                "container_name": "cube-bmc-radius",
+                "container_name": f"cube-bmc-{uid}-radius",
+                "labels": {"org.cube.instance": uid},
                 "restart": "unless-stopped",
                 "env_file": ["radius.env"],
                 "environment": {
@@ -103,7 +106,7 @@ def install(cfg):
     PLUGIN.mkdir(mode=0o755, parents=True, exist_ok=True)
     os.chmod(PLUGIN, 0o755)
     result = subprocess.run(
-        ["docker", "exec", "-i", "auth-server-1", "python", "-"],
+        ["docker", "compose", "-p", "auth", "exec", "-T", "server", "python", "-"],
         input=(ROOT / "bootstrap.py").read_text(),
         text=True,
         stdout=subprocess.PIPE,
@@ -115,7 +118,7 @@ def install(cfg):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", entry["token"]):
         raise ValueError("unexpected outpost token format")
     write(STATE / "radius.env", "AUTHENTIK_TOKEN=" + entry["token"] + "\n")
-    write(STATE / "compose.yaml", yaml.safe_dump(compose(cfg)))
+    write(STATE / "compose.yaml", yaml.safe_dump(compose(cfg, entry["outpost"])))
     command = ["docker", "compose", "-p", "cube-bmc-radius"]
     if entry["active"]:
         subprocess.run(
