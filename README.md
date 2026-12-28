@@ -1,10 +1,12 @@
 # Cube BMC
 
+[推荐部署 · Cube Toolkit](https://github.com/adm-cube-infra/Toolkit/blob/main/docs/bmc.md) · [手动部署](Deploy.md) · [平台文档](https://github.com/adm-cube-infra/Docs)
+
 设备更换共享密钥时，可以保留原实例及授权。每台设备单独核验。 详见[部署和维护指南](Deploy.md)。
 
 [部署指南](Deploy.md) · 在 Cube Portal 中按设备管理带外管理权限。只需在管理节点安装一次，无需在服务器操作系统上安装代理。
 
-超级管理员登记 BMC 的 IPv4 地址，门户为每台设备生成独立的 RADIUS 配置。将配置保存到设备后，在门户确认启用，再给成员或角色分配这台设备的管理员权限。BMC 与计算节点分别授权。
+同一管理端的设备共用一个 RADIUS 服务，每台设备保持独立的 UUID、来源 IP、密钥和授权。超级管理员登记 BMC 的 IPv4 地址，门户为每台设备生成独立的 RADIUS 配置。将配置保存到设备后，在门户确认启用，再给成员或角色分配这台设备的管理员权限。BMC 与计算节点分别授权。
 
 需要从外网管理时，按设备填写公网入口并设置[独立外网授权](Deploy.md#外网访问)。IAM 超级管理员自动继承已启用设备的权限。普通成员需分别获得管理员和外网访问权限。
 
