@@ -1,6 +1,6 @@
 # Cube BMC
 
-[推荐部署 · Cube Toolkit](https://github.com/adm-cube-infra/Toolkit/blob/main/docs/bmc.md) · [手动部署](Deploy.md) · [平台文档](https://github.com/adm-cube-infra/Docs)
+[手动部署](Deploy.md) · [平台文档](https://github.com/adm-cube-infra/Docs)
 
 设备更换共享密钥时，可以保留原实例及授权。每台设备单独核验。 详见[部署和维护指南](Deploy.md)。
 

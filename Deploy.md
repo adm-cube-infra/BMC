@@ -1,7 +1,5 @@
 # Cube BMC 部署
 
-本页用于手动部署。使用统一工具时，请按[Cube Toolkit 指南](https://github.com/adm-cube-infra/Toolkit/blob/main/docs/bmc.md)操作。
-
 ## 设备实例标识
 
 在门户添加 BMC 时可指定未使用的完整 UUID，留空由门户生成。将接入结果中的 instance 与设备资产记录一起保存。此标识由门户维护，无需填进固件。RADIUS 仍按设备来源 IP、共享密钥和对应授权组鉴权。轮换密钥保留原 UUID。移除后重新接入须使用新 UUID，并将新密钥填入设备，重新核对管理员授权。
