@@ -16,6 +16,7 @@ class Config(unittest.TestCase):
         self.cfg.update(server="198.51.100.80", port=1812, listen_port=11812)
         install.validate(self.cfg)
         service = install.compose(self.cfg, "b237280b-2ce8-4ed2-871c-df28c52241d5")["services"]["radius"]
+        self.assertEqual(service["logging"], {"driver": "json-file", "options": {"max-size": "50m", "max-file": "5"}})
         self.assertEqual(service["container_name"], "cube-bmc-b237280b-2ce8-4ed2-871c-df28c52241d5-radius")
         self.assertEqual(service["ports"], ["192.0.2.10:11812:1812/udp"])
         self.assertNotIn("AUTHENTIK_TOKEN", service["environment"])

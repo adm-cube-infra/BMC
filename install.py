@@ -77,6 +77,10 @@ def compose(cfg, outpost):
                 "container_name": f"cube-bmc-{uid}-radius",
                 "labels": {"org.cube.instance": uid},
                 "restart": "unless-stopped",
+                "logging": {
+                    "driver": "json-file",
+                    "options": {"max-size": "50m", "max-file": "5"},
+                },
                 "env_file": ["radius.env"],
                 "environment": {
                     "AUTHENTIK_HOST": cfg["authentik"],
