@@ -1,7 +1,24 @@
 """Loaded by Portal's fixed directory bridge in the authentik transaction."""
 
 
-def cube_bmc(app, group, secret, outpost_id):
+def role_mapping(admin_group):
+    # The application binding already requires the device-specific login group.
+    # Only direct membership of this exact admin group elevates the response.
+    value = '"H=4"'
+    if admin_group is not None:
+        from uuid import UUID
+        uid = str(UUID(str(admin_group.pk)))
+        value = f'"H=4" if user.groups.filter(pk="{uid}").exists() else "H=3"'
+    return f'''define_attribute(vendor_code=58, vendor_name="ADTest", attribute_name="group",
+                 attribute_code=1, attribute_type="string")
+role = {value}
+packet["ADTest-group"] = role
+if role == "H=4":
+    packet["Service-Type"] = 6
+return packet'''
+
+
+def cube_bmc(app, group, secret, outpost_id, admin_group=None):
     from ipaddress import IPv4Address
     from re import fullmatch
 
@@ -24,6 +41,13 @@ def cube_bmc(app, group, secret, outpost_id):
         or group.attributes.get("CUBE_INSTANCE") != app["instance"]
     ):
         raise PermissionError()
+    if app.get("adminGroup") or admin_group is not None:
+        if (admin_group is None or admin_group.name != group.name + "-admins"
+                or app.get("adminGroup") != admin_group.name
+                or admin_group.attributes.get("CUBE_INSTANCE") != app["instance"]
+                or admin_group.is_superuser):
+            raise PermissionError()
+    expression = role_mapping(admin_group)
     outpost = Outpost.objects.select_for_update().get(
         pk=outpost_id, type="radius", name="Cube BMC", service_connection=None
     )
@@ -58,6 +82,10 @@ def cube_bmc(app, group, secret, outpost_id):
         return {"ok": True}
 
     if provider:
+        if mapping.expression != expression:
+            mapping.expression = expression
+            mapping.save(update_fields=["expression"])
+            outpost.save()
         if provider.client_networks != ip + "/32" or provider.shared_secret != secret:
             if app["phase"] not in ("maintenance","disabled","ready"):
                 raise ValueError("Enter maintenance before changing RADIUS")
@@ -78,11 +106,7 @@ def cube_bmc(app, group, secret, outpost_id):
         raise ValueError("Duplicate RADIUS client")
     mapping = RadiusProviderPropertyMapping.objects.create(
         name=name,
-        expression="""define_attribute(vendor_code=58, vendor_name="ADTest", attribute_name="group",
-                 attribute_code=1, attribute_type="string")
-packet["ADTest-group"] = "H=4"
-packet["Service-Type"] = 6
-return packet""",
+        expression=expression,
     )
     provider = RadiusProvider.objects.create(
         name=name,
