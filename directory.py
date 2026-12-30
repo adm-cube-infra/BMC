@@ -18,6 +18,21 @@ if role == "H=4":
 return packet'''
 
 
+def valid_bmc_origin(origin):
+    """Portal resolves the name on the host. RADIUS uses only the pinned /32."""
+    from re import fullmatch
+    if not isinstance(origin, str):
+        return False
+    match = fullmatch(r"https://([a-z0-9.-]{1,253})(?::([1-9][0-9]{0,4}))?", origin)
+    if not match or int(match[2] or 443) > 65535:
+        return False
+    labels = match[1].split(".")
+    if len(labels) < 2 or fullmatch(r"[0-9]+|0x[0-9a-f]*", labels[-1]):
+        return False
+    return all(fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+               for label in labels)
+
+
 def cube_bmc(app, group, secret, outpost_id, admin_group=None):
     from ipaddress import IPv4Address
     from re import fullmatch
@@ -36,7 +51,7 @@ def cube_bmc(app, group, secret, outpost_id, admin_group=None):
     if (
         not fullmatch(r"bmc[0-9a-f]{20}", name)
         or not fullmatch(r"[A-Z2-7]{24}", secret)
-        or app["origin"] != "https://" + ip
+        or not valid_bmc_origin(app.get("origin"))
         or group.name != "cube-" + name
         or group.attributes.get("CUBE_INSTANCE") != app["instance"]
     ):

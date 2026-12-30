@@ -31,3 +31,14 @@ class RadiusRoles(TestCase):
     def test_invalid_group_identifier(self):
         with self.assertRaises(ValueError):
             role_mapping(SimpleNamespace(pk="invalid"))
+
+    def test_portal_bmc_origin(self):
+        from directory import valid_bmc_origin
+        for address in ("https://rack-mgmt.campus.example", "https://bmc.example:8443"):
+            self.assertTrue(valid_bmc_origin(address))
+        for address in (None, 1, "http://bmc.example", "https://bmc.example/path",
+                        "https://a@b.example", "https://bmc.example:0",
+                        "https://bmc.example:65536", "https://127.0.0.1",
+                        "https://127.1", "https://a.0x01", "https://-a.example",
+                        "https://host..example", "https://host.example?admin"):
+            self.assertFalse(valid_bmc_origin(address), address)
