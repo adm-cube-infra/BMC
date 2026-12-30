@@ -83,6 +83,7 @@ def compose(cfg, outpost):
                 },
                 "env_file": ["radius.env"],
                 "environment": {
+                    "TZ": "Asia/Shanghai",
                     "AUTHENTIK_HOST": cfg["authentik"],
                     "SSL_CERT_FILE": "/cube.crt",
                 },

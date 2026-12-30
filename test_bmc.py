@@ -19,6 +19,7 @@ class Config(unittest.TestCase):
         self.assertEqual(service["logging"], {"driver": "json-file", "options": {"max-size": "50m", "max-file": "5"}})
         self.assertEqual(service["container_name"], "cube-bmc-b237280b-2ce8-4ed2-871c-df28c52241d5-radius")
         self.assertEqual(service["ports"], ["192.0.2.10:11812:1812/udp"])
+        self.assertEqual(service["environment"]["TZ"], "Asia/Shanghai")
         self.assertNotIn("AUTHENTIK_TOKEN", service["environment"])
 
     def test_outpost_identity(self):
